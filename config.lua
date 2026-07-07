@@ -114,6 +114,25 @@ Config.SystemNotifications = {
         -- false = csak annak a játékosnak jelenik meg, aki a hirdetést felrakta.
         broadcast = true,
 
+        -- true = az értesítés csak azoknak a játékosoknak jelenik meg, akiknél tényleg van
+        -- telefon (item) az inventoryban. Akinél nincs telefon, az nem kap semmit.
+        -- false = mindenki megkapja, telefontól függetlenül (a régi működés).
+        requirePhone = true,
+
+        -- Melyik itemet/itemeket tekintjük "telefonnak" az inventoryban. Ha nálad több
+        -- telefon item is létezik (pl. sima + prémium), simán írd be mindet a listába.
+        phoneItems = { 'phone' },
+
+        -- Melyik inventory rendszerből ellenőrizzük az item meglétét.
+        -- 'ox_inventory' = exports.ox_inventory:Search / Count natívan.
+        -- 'export' = saját export hívása (állítsd be a phoneCheckExport mezőt).
+        inventorySystem = 'ox_inventory',
+
+        -- Csak akkor kell kitölteni, ha inventorySystem = 'export'.
+        -- Az exportnak (targetSource, phoneItems) paraméterrel kell hívhatónak lennie,
+        -- és true/false-t kell visszaadnia.
+        -- phoneCheckExport = { resource = 'qs-smartphone-pro', export = 'HasPhone' },
+
         -- Quasar Smartphone V3 Findly/piactér app kliens eventjei. Ha a te verziód más eventet
         -- dob a hirdetés feladásakor, csak írd hozzá ide (nem kell mást módosítani).
         events = {

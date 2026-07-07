@@ -22,16 +22,16 @@ local function sendUI(action, data)
     SendNUIMessage({ action = action, data = data or {} })
 end
 
-local function getPedHeadshot(serverId)
-    serverId = tonumber(serverId)
-    if not serverId then return nil end
+-- Avatar cache: a ped headshot elkapása natívval (RegisterPedheadshot) nem 100%-ban megbízható
+-- (streaming/textúra timing miatt simán elbukhat), ezért gyorsítótárazzuk játékosonként.
+-- Így egy sikertelen elkapás sem hagyja avatar nélkül a következő üzeneteket, és nem kell
+-- minden egyes chat/action üzenetnél újra elkapni a képet (ami maga is instabilitást okozhat).
+local avatarCache = {} -- [serverId] = { url = string, capturedAt = ms }
+local AVATAR_CACHE_TTL = 45000       -- ennyi ideig tekintjük "frissnek" a gyorsítótárazott avatart
+local AVATAR_CAPTURE_TIMEOUT = 2500  -- ennyit várunk a headshot elkészülésére (natív limit miatt fontos elég nagynak lennie)
+local AVATAR_PED_WAIT_TIMEOUT = 600  -- ha a ped még nincs streamelve, ennyit várunk rá mielőtt feladjuk
 
-    local player = GetPlayerFromServerId(serverId)
-    if player == -1 then return nil end
-
-    local ped = GetPlayerPed(player)
-    if not ped or ped == 0 or not DoesEntityExist(ped) then return nil end
-
+local function capturePedHeadshot(ped)
     local handle
     if RegisterPedheadshotTransparent then
         handle = RegisterPedheadshotTransparent(ped)
@@ -39,22 +39,84 @@ local function getPedHeadshot(serverId)
         handle = RegisterPedheadshot(ped)
     end
 
-    local timeout = GetGameTimer() + 1200
-    while handle and handle ~= 0 and not IsPedheadshotReady(handle) and GetGameTimer() < timeout do
+    if not handle or handle == 0 then return nil end
+
+    local timeout = GetGameTimer() + AVATAR_CAPTURE_TIMEOUT
+    while not IsPedheadshotReady(handle) and GetGameTimer() < timeout do
         Wait(0)
     end
 
-    if handle and handle ~= 0 and IsPedheadshotReady(handle) and IsPedheadshotValid(handle) then
+    if IsPedheadshotReady(handle) and IsPedheadshotValid(handle) then
         local txd = GetPedheadshotTxdString(handle)
         SetTimeout(15000, function()
-            if handle then UnregisterPedheadshot(handle) end
+            UnregisterPedheadshot(handle)
         end)
         return ('https://nui-img/%s/%s'):format(txd, txd)
     end
 
-    if handle and handle ~= 0 then UnregisterPedheadshot(handle) end
+    UnregisterPedheadshot(handle)
     return nil
 end
+
+local function getPedHeadshot(serverId)
+    serverId = tonumber(serverId)
+    if not serverId then return nil end
+
+    local cached = avatarCache[serverId]
+    local now = GetGameTimer()
+
+    -- Ha van elég friss gyorsítótárazott kép, azt adjuk vissza: gyorsabb és megbízhatóbb,
+    -- mint minden üzenetnél újra elkapni a headshotot.
+    if cached and cached.url and (now - cached.capturedAt) < AVATAR_CACHE_TTL then
+        return cached.url
+    end
+
+    local player = GetPlayerFromServerId(serverId)
+    local ped = (player ~= -1) and GetPlayerPed(player) or nil
+
+    -- Ha a játékos pedje még nincs streamelve nálunk (pl. most tűnt fel / most jött vissza
+    -- hatótávolságba), adjunk neki egy rövid türelmi időt, mielőtt feladnánk.
+    if not ped or ped == 0 or not DoesEntityExist(ped) then
+        local waitTimeout = now + AVATAR_PED_WAIT_TIMEOUT
+        while (not ped or ped == 0 or not DoesEntityExist(ped)) and GetGameTimer() < waitTimeout do
+            Wait(0)
+            player = GetPlayerFromServerId(serverId)
+            ped = (player ~= -1) and GetPlayerPed(player) or nil
+        end
+    end
+
+    if not ped or ped == 0 or not DoesEntityExist(ped) then
+        -- Nem sikerült elérni a pedet. Inkább a korábbi (akár már lejárt) gyorsítótárazott
+        -- avatart adjuk vissza, mint semmit.
+        return cached and cached.url or nil
+    end
+
+    local url = capturePedHeadshot(ped)
+    if url then
+        avatarCache[serverId] = { url = url, capturedAt = GetGameTimer() }
+        return url
+    end
+
+    -- Sikertelen elkapás ellenére, ha van korábbi jó képünk, azt adjuk vissza a generikus
+    -- helyettesítő ikon helyett.
+    return cached and cached.url or nil
+end
+
+-- Időnkénti takarítás: azoknak a szerver ID-knak a gyorsítótárát töröljük, akik már nincsenek a szerveren.
+CreateThread(function()
+    while true do
+        Wait(60000)
+        local online = {}
+        for _, playerId in ipairs(GetPlayers()) do
+            online[tonumber(playerId)] = true
+        end
+        for serverId in pairs(avatarCache) do
+            if not online[serverId] then
+                avatarCache[serverId] = nil
+            end
+        end
+    end
+end)
 
 local function addActionMessage(data)
     data = data or {}
@@ -142,21 +204,16 @@ end
 
 -- Findly (Quasar Smartphone V3 piactér app) hirdetés feladás értesítés.
 -- Sárga hátterű, fekete szövegű buborék: [Findly] - Új hirdetés
+--
+-- Mindig a szerverre küldjük (nem írjuk ki kliens oldalon direktben), mert a
+-- Config.SystemNotifications.Findly.requirePhone telefon-ellenőrzést a szerver végzi el
+-- (broadcast és poster-only módban is), a kliens sosem tudja megbízhatóan ellenőrizni,
+-- kinek van/nincs telefonja.
 local function showFindlyAdNotification()
     local cfg = Config.SystemNotifications and Config.SystemNotifications.Findly
     if not cfg or not cfg.enabled then return end
 
-    if cfg.broadcast then
-        TriggerServerEvent('realrpg_chat:server:findlyAdBroadcast')
-        return
-    end
-
-    addActionMessage({
-        type = 'findly',
-        text = tostring(cfg.message or '[Findly] - Új hirdetés'),
-        icon = cfg.icon or 'assets/phone.svg',
-        duration = cfg.duration or Config.SystemNotifications.duration
-    })
+    TriggerServerEvent('realrpg_chat:server:findlyAdBroadcast')
 end
 
 RegisterNUICallback('ready', function(_, cb)

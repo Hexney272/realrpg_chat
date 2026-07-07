@@ -358,6 +358,33 @@ Alapból mindenkinek megjelenik a szerveren (`broadcast = true`). Ha csak a hird
 Config.SystemNotifications.Findly.broadcast = false
 ```
 
+### Csak telefonnal rendelkezőknek jelenjen meg
+
+Alapból (`requirePhone = true`) az értesítés **csak azoknak a játékosoknak jelenik meg, akiknél tényleg van telefon** az inventoryban. Akinél nincs telefon, az nem kap semmit (sem broadcast, sem poster-only módban).
+
+```lua
+Config.SystemNotifications.Findly.requirePhone = true
+
+-- Ha nálad más az item neve, vagy több telefon item is van (pl. sima + prémium):
+Config.SystemNotifications.Findly.phoneItems = { 'phone' }
+```
+
+Alapból `ox_inventory`-t használ az ellenőrzéshez (`exports.ox_inventory:Search(source, 'count', itemName)`). Ha más inventory rendszert használsz, állítsd `export`-ra és add meg a saját ellenőrző exportodat:
+
+```lua
+Config.SystemNotifications.Findly.inventorySystem = 'export'
+Config.SystemNotifications.Findly.phoneCheckExport = {
+    resource = 'qs-smartphone-pro',
+    export = 'HasPhone' -- (targetSource, phoneItems) -> true/false
+}
+```
+
+Ha nem akarod a telefon-ellenőrzést (mindenki megkapja telefontól függetlenül, mint korábban):
+
+```lua
+Config.SystemNotifications.Findly.requirePhone = false
+```
+
 Kliens oldali direkt hívás (bárhonnan):
 
 ```lua

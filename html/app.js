@@ -128,9 +128,27 @@
 
         return React.createElement('div', { className: cls },
             React.createElement('div', { className: 'action-bubble' }, renderRichText(item)),
-            React.createElement('div', { className: `action-avatar${item.avatar ? '' : ' fallback'}` },
-                item.avatar ? React.createElement('img', { src: item.avatar, alt: '' }) : null
-            )
+            React.createElement(AvatarCircle, { src: item.avatar, className: 'action-avatar' })
+        );
+    }
+
+    // Kör avatar, ami az esetleges betöltési hibát (pl. törött nui-img:// textúra) csendben
+    // fallback stílusra váltja, helyette nem hagy törött <img> ikont.
+    function AvatarCircle({ src, className }) {
+        const [failed, setFailed] = useState(false);
+
+        useEffect(() => {
+            setFailed(false);
+        }, [src]);
+
+        const showImage = Boolean(src) && !failed;
+
+        return React.createElement('div', { className: `${className}${showImage ? '' : ' fallback'}` },
+            showImage ? React.createElement('img', {
+                src,
+                alt: '',
+                onError: () => setFailed(true)
+            }) : null
         );
     }
 
@@ -153,9 +171,7 @@
             }
         },
             React.createElement('div', { className: 'overhead-bubble' }, item.text || ''),
-            showAvatar ? React.createElement('div', { className: 'overhead-avatar' },
-                React.createElement('img', { src: item.avatar, alt: '' })
-            ) : null
+            showAvatar ? React.createElement(AvatarCircle, { src: item.avatar, className: 'overhead-avatar' }) : null
         );
     }
 

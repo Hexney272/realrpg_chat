@@ -42,9 +42,50 @@ end
 
 -- Findly (Quasar Smartphone V3 piactér app) hirdetés feladás értesítés.
 -- Sárga hátterű, fekete szövegű buborék: [Findly] - Új hirdetés
+
+-- Megnézi, van-e a játékosnál telefon (item) az inventoryban.
+-- Config.SystemNotifications.Findly.requirePhone = false esetén mindig true-t ad vissza.
+local function playerHasPhone(target)
+    local cfg = Config.SystemNotifications and Config.SystemNotifications.Findly
+    if not cfg or not cfg.requirePhone then return true end
+
+    target = tonumber(target)
+    if not target then return false end
+
+    local phoneItems = cfg.phoneItems or { 'phone' }
+
+    if cfg.inventorySystem == 'export' and cfg.phoneCheckExport and cfg.phoneCheckExport.resource and cfg.phoneCheckExport.export then
+        local ok, hasPhone = pcall(function()
+            return exports[cfg.phoneCheckExport.resource][cfg.phoneCheckExport.export](target, phoneItems)
+        end)
+        if ok then return hasPhone == true end
+        print(('[realrpg_chat] Findly telefon-ellenőrzés export hívás sikertelen: %s'):format(tostring(hasPhone)))
+        return false
+    end
+
+    -- Alapértelmezett: ox_inventory.
+    if GetResourceState('ox_inventory') == 'started' then
+        for _, itemName in ipairs(phoneItems) do
+            local ok, count = pcall(function()
+                return exports.ox_inventory:Search(target, 'count', itemName)
+            end)
+            if ok and type(count) == 'number' and count > 0 then
+                return true
+            end
+        end
+        return false
+    end
+
+    -- Ha nincs ox_inventory és nincs beállított custom export, nem tudjuk ellenőrizni:
+    -- inkább engedjük át az értesítést, mint hogy hibásan mindenkitől letiltsuk.
+    print('[realrpg_chat] Findly requirePhone = true, de nem található ox_inventory és nincs beállítva phoneCheckExport. Az ellenőrzés kihagyva, az értesítés mindenkinek megjelenik.')
+    return true
+end
+
 local function showFindlyAd(target)
     local cfg = Config.SystemNotifications and Config.SystemNotifications.Findly
     if not cfg or not cfg.enabled then return end
+    if not playerHasPhone(target) then return end
 
     notify(target or -1, {
         type = 'findly',
