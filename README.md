@@ -1,8 +1,8 @@
-# SeeRPG-stílusú ESX Legacy chat / RP buborék rendszer
+# RealRPG-stílusú ESX Legacy chat / RP buborék rendszer
 
 Ez a verzió már a küldött referencia képhez van igazítva:
 
-- bal oldali lila/rózsaszín SeeRPG chat/action buborékok
+- bal oldali lila/rózsaszín RealRPG chat/action buborékok
 - avatar kör a buborék **jobb oldalán**, mint a képen
 - az új üzenetek felülre kerülnek, a régiek lejjebb csúsznak
 - `/me` lila buborék
@@ -22,27 +22,27 @@ Ez a verzió már a küldött referencia képhez van igazítva:
 Másold a mappát ide:
 
 ```cfg
-resources/[local]/seerp_chat_clone
+resources/[local]/realrpg_chat
 ```
 
 `server.cfg`:
 
 ```cfg
 ensure es_extended
-ensure seerp_chat_clone
+ensure realrpg_chat
 ```
 
 Ha a default FiveM `chat` resource zavarja a T gombot:
 
 ```cfg
 stop chat
-ensure seerp_chat_clone
+ensure realrpg_chat
 ```
 
 Ha korábban már át volt kötve a billentyű, FiveM-ben nézd meg:
 
 ```txt
-Settings → Key Bindings → FiveM → SeeRPG chat megnyitása
+Settings → Key Bindings → FiveM → RealRPG chat megnyitása
 ```
 
 ## Teszt
@@ -162,13 +162,13 @@ Más scriptből kézzel is hívható:
 Client:
 
 ```lua
-exports['seerp_chat_clone']:SendItemUseMessage('sprunk', 'Sprunk (dobozos)')
+exports['realrpg_chat']:SendItemUseMessage('sprunk', 'Sprunk (dobozos)')
 ```
 
 Server:
 
 ```lua
-exports['seerp_chat_clone']:SendItemUseMessage(source, 'sprunk', 'Sprunk (dobozos)')
+exports['realrpg_chat']:SendItemUseMessage(source, 'sprunk', 'Sprunk (dobozos)')
 ```
 
 
@@ -243,13 +243,13 @@ identifiers = {
 Ha a Quasar nem ad publikus SMS eventet, az SMS fogadás részhez ezt tedd be:
 
 ```lua
-TriggerEvent('seerp_chat:client:smsReceived', senderName)
+TriggerEvent('realrpg_chat:client:smsReceived', senderName)
 ```
 
 Szerver oldalról:
 
 ```lua
-exports['seerp_chat_clone']:SendSmsReceived(targetSource, senderName)
+exports['realrpg_chat']:SendSmsReceived(targetSource, senderName)
 ```
 
 ## Más scriptből használat
@@ -257,15 +257,15 @@ exports['seerp_chat_clone']:SendSmsReceived(targetSource, senderName)
 Client:
 
 ```lua
-exports['seerp_chat_clone']:SendMeMessage('Becsatolta az övét.')
-exports['seerp_chat_clone']:SendDoMessage('SMS-t kapott. (Giorgio Fenucci)')
+exports['realrpg_chat']:SendMeMessage('Becsatolta az övét.')
+exports['realrpg_chat']:SendDoMessage('SMS-t kapott. (Giorgio Fenucci)')
 ```
 
 Server:
 
 ```lua
-exports['seerp_chat_clone']:SendMeMessage(source, 'Becsatolta az övét.')
-exports['seerp_chat_clone']:SendDoMessage(source, 'SMS-t kapott. (Giorgio Fenucci)')
+exports['realrpg_chat']:SendMeMessage(source, 'Becsatolta az övét.')
+exports['realrpg_chat']:SendDoMessage(source, 'SMS-t kapott. (Giorgio Fenucci)')
 ```
 
 ## Telefon térkép / koordináta kijelölés értesítés
@@ -292,31 +292,82 @@ Config.SystemNotifications.Map.detectWaypointSet = true
 Ha csak a Quasar telefon map appból akarod kiíratni, és ne jelenjen meg sima GTA térképes waypointnál, állítsd false-ra, majd a telefon scriptedben hívd ezt:
 
 ```lua
-TriggerEvent('seerp_chat:client:mapMarked')
+TriggerEvent('realrpg_chat:client:mapMarked')
 ```
 
 Server oldalról:
 
 ```lua
-exports['seerp_chat_clone']:ShowMapMarked(source)
+exports['realrpg_chat']:ShowMapMarked(source)
 ```
 
 Légijármű határ átlépéshez kliens oldalról:
 
 ```lua
-TriggerEvent('seerp_chat:client:airBorderCrossed')
+TriggerEvent('realrpg_chat:client:airBorderCrossed')
 ```
 
 Server oldalról:
 
 ```lua
-exports['seerp_chat_clone']:ShowAirBorderCrossed(source)
+exports['realrpg_chat']:ShowAirBorderCrossed(source)
 ```
 
 Egyedi fekete értesítés:
 
 ```lua
-TriggerEvent('seerp_chat:client:systemNotification', 'Szöveg ide', 'assets/phone.svg')
+TriggerEvent('realrpg_chat:client:systemNotification', 'Szöveg ide', 'assets/phone.svg')
+```
+
+## Findly (Quasar Smartphone V3) hirdetés értesítés
+
+Ha a Quasar Smartphone V3 Findly (piactér) appjában valaki felad egy hirdetést, a chatben megjelenik ez a sárga hátterű, fekete szövegű üzenet:
+
+```txt
+[Findly] - Új hirdetés
+```
+
+Teszt (mindenkinek kiírja, ha `broadcast = true`):
+
+```txt
+/findlydemo
+```
+
+A rendszer alapból figyeli a legelterjedtebb Quasar Findly/piactér kliens eventneveket (`config.lua` → `Config.SystemNotifications.Findly.events`). Ha a te Findly app verziód más eventet dob a hirdetés feladásakor, csak írd hozzá ezt a listát:
+
+```lua
+Config.SystemNotifications.Findly.events = {
+    'realrpg_chat:client:findlyAdPosted',
+    'qs-smartphone:client:findlyAdPosted',
+    -- ide írd a saját Findly appod tényleges eventjét
+}
+```
+
+Ha a hirdetés feladása szerver oldalon dől el (pl. adatbázisba mentés után), állítsd be a `serverEvents` listát ugyanígy:
+
+```lua
+Config.SystemNotifications.Findly.serverEvents = {
+    'realrpg_chat:server:findlyAdPosted',
+    -- ide írd a saját Findly appod szerver eventjét
+}
+```
+
+Alapból mindenkinek megjelenik a szerveren (`broadcast = true`). Ha csak a hirdetést feladó játékosnak akarod kiírni, állítsd `false`-ra:
+
+```lua
+Config.SystemNotifications.Findly.broadcast = false
+```
+
+Kliens oldali direkt hívás (bárhonnan):
+
+```lua
+TriggerEvent('realrpg_chat:client:findlyAdPosted')
+```
+
+Server oldali export:
+
+```lua
+exports['realrpg_chat']:ShowFindlyAdPosted()
 ```
 
 ### RealRPG Club item ox_inventory-hez
@@ -346,7 +397,7 @@ A kedvezményhez elég, ha a játékos inventoryjában van ez az item. Nem kell 
 Új funkciók ebben a verzióban:
 
 - `/b [Üzenet]` és `/ooc [Üzenet]` OOC közeli chat.
-- A buborék világos/szürke SeeRPG stílusú, jobb oldali avatarral.
+- A buborék világos/szürke RealRPG stílusú, jobb oldali avatarral.
 - OOC üzenet karakter felett is megjelenik NUI buborékkal.
 - Ha a chat inputban `/` jelet írsz, megjelenik a parancslista.
 - TAB-bal kiegészíthető a kijelölt parancs.
@@ -404,7 +455,7 @@ Ez egymás után kirakja a képeken látott admin jail, kick, tárgyhasználat, 
 Admin jail üzenet:
 
 ```lua
-exports['seerp_chat_clone']:SendAdminJailMessage(
+exports['realrpg_chat']:SendAdminJailMessage(
     'Admin 1 Takama',
     'Jeffry Gomes',
     120,
@@ -415,7 +466,7 @@ exports['seerp_chat_clone']:SendAdminJailMessage(
 Kick üzenet:
 
 ```lua
-exports['seerp_chat_clone']:SendKickMessage(
+exports['realrpg_chat']:SendKickMessage(
     'Sergio Dolen',
     'Admin 1 Takama',
     'AFK'
@@ -425,18 +476,18 @@ exports['seerp_chat_clone']:SendKickMessage(
 Inventory hiba / rendszer üzenet:
 
 ```lua
-exports['seerp_chat_clone']:ShowInventoryNotification(source, 'slot')
-exports['seerp_chat_clone']:ShowInventoryNotification(source, 'busy', 'wait')
+exports['realrpg_chat']:ShowInventoryNotification(source, 'slot')
+exports['realrpg_chat']:ShowInventoryNotification(source, 'busy', 'wait')
 ```
 
 Jármű storage üzenetek:
 
 ```lua
 -- belenézett a kesztyűtartóba
-exports['seerp_chat_clone']:SendVehicleStorageOpen(source, 'glovebox')
+exports['realrpg_chat']:SendVehicleStorageOpen(source, 'glovebox')
 
 -- berakott itemet
-exports['seerp_chat_clone']:SendVehicleStorageItem(
+exports['realrpg_chat']:SendVehicleStorageItem(
     source,
     'put',
     'glovebox',
@@ -446,7 +497,7 @@ exports['seerp_chat_clone']:SendVehicleStorageItem(
 )
 
 -- kivett itemet
-exports['seerp_chat_clone']:SendVehicleStorageItem(
+exports['realrpg_chat']:SendVehicleStorageItem(
     source,
     'take',
     'glovebox',
@@ -456,17 +507,17 @@ exports['seerp_chat_clone']:SendVehicleStorageItem(
 )
 
 -- jármű zárása / nyitása
-exports['seerp_chat_clone']:SendVehicleLockMessage(source, 'RUNE Cheburek 1200', true)
-exports['seerp_chat_clone']:SendVehicleLockMessage(source, 'RUNE Cheburek 1200', false)
+exports['realrpg_chat']:SendVehicleLockMessage(source, 'RUNE Cheburek 1200', true)
+exports['realrpg_chat']:SendVehicleLockMessage(source, 'RUNE Cheburek 1200', false)
 
 -- ponyva
-exports['seerp_chat_clone']:SendVehicleTarpMessage(source, 'RUNE Cheburek 1200')
+exports['realrpg_chat']:SendVehicleTarpMessage(source, 'RUNE Cheburek 1200')
 ```
 
 Telefon csörgés:
 
 ```lua
-exports['seerp_chat_clone']:SendPhoneRinging(source, 'Mauro Luigi')
+exports['realrpg_chat']:SendPhoneRinging(source, 'Mauro Luigi')
 ```
 
 ## Client oldali exportok / eventek
@@ -474,26 +525,26 @@ exports['seerp_chat_clone']:SendPhoneRinging(source, 'Mauro Luigi')
 Client oldalról is tudod triggerelni a saját scriptedben:
 
 ```lua
-exports['seerp_chat_clone']:PhoneRinging('Mauro Luigi')
-exports['seerp_chat_clone']:ShowInventoryNotification('slot')
-exports['seerp_chat_clone']:SendVehicleStorageOpen('glovebox')
-exports['seerp_chat_clone']:SendVehicleStorageItem({
+exports['realrpg_chat']:PhoneRinging('Mauro Luigi')
+exports['realrpg_chat']:ShowInventoryNotification('slot')
+exports['realrpg_chat']:SendVehicleStorageOpen('glovebox')
+exports['realrpg_chat']:SendVehicleStorageItem({
     action = 'put',
     storage = 'glovebox',
     vehicle = 'RUNE Cheburek 1200',
     item = 'Meth (2g)',
     level = 'Low'
 })
-exports['seerp_chat_clone']:SendVehicleLockMessage('RUNE Cheburek 1200', true)
-exports['seerp_chat_clone']:SendVehicleTarpMessage('RUNE Cheburek 1200')
+exports['realrpg_chat']:SendVehicleLockMessage('RUNE Cheburek 1200', true)
+exports['realrpg_chat']:SendVehicleTarpMessage('RUNE Cheburek 1200')
 ```
 
 Eventként:
 
 ```lua
-TriggerEvent('seerp_chat:client:inventoryNotify', 'slot')
-TriggerEvent('seerp_chat:client:vehicleStorageOpen', 'glovebox')
-TriggerEvent('seerp_chat:client:vehicleStorageItem', {
+TriggerEvent('realrpg_chat:client:inventoryNotify', 'slot')
+TriggerEvent('realrpg_chat:client:vehicleStorageOpen', 'glovebox')
+TriggerEvent('realrpg_chat:client:vehicleStorageItem', {
     action = 'put',
     storage = 'glovebox',
     vehicle = 'RUNE Cheburek 1200',
@@ -547,15 +598,15 @@ Config.AutoIntegrations.vehicleLock.keys = { 303, 182 }
 Más scriptből direkt hívás:
 
 ```lua
-TriggerClientEvent('seerp_chat:client:vehicleLocked', source)
-TriggerClientEvent('seerp_chat:client:vehicleUnlocked', source)
+TriggerClientEvent('realrpg_chat:client:vehicleLocked', source)
+TriggerClientEvent('realrpg_chat:client:vehicleUnlocked', source)
 ```
 
 vagy server export:
 
 ```lua
-exports['seerp_chat_clone']:SendVehicleLockMessage(source, 'RUNE Cheburek 1200', true)
-exports['seerp_chat_clone']:SendVehicleLockMessage(source, 'RUNE Cheburek 1200', false)
+exports['realrpg_chat']:SendVehicleLockMessage(source, 'RUNE Cheburek 1200', true)
+exports['realrpg_chat']:SendVehicleLockMessage(source, 'RUNE Cheburek 1200', false)
 ```
 
 ## qs-vehiclekeys zárás/nyitás bridge
@@ -566,17 +617,17 @@ Ajánlott bekötés a `qs-vehiclekeys` sikeres lock/unlock részébe:
 
 ```lua
 -- zárás után
-exports['seerp_chat_clone']:ReportVehicleLockState(vehicle, true)
+exports['realrpg_chat']:ReportVehicleLockState(vehicle, true)
 
 -- nyitás után
-exports['seerp_chat_clone']:ReportVehicleLockState(vehicle, false)
+exports['realrpg_chat']:ReportVehicleLockState(vehicle, false)
 ```
 
 Server oldali alternatíva:
 
 ```lua
-exports['seerp_chat_clone']:SendVehicleLockByPlate(source, plate, true, vehicleLabel)
-exports['seerp_chat_clone']:SendVehicleLockByPlate(source, plate, false, vehicleLabel)
+exports['realrpg_chat']:SendVehicleLockByPlate(source, plate, true, vehicleLabel)
+exports['realrpg_chat']:SendVehicleLockByPlate(source, plate, false, vehicleLabel)
 ```
 
 Részletesen: `QS_VEHICLEKEYS_BRIDGE.md`.

@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap');
 
 :root {
-    /* A küldött referencia alapján: bal oldali, minimap fölötti/feletti SeeRPG stack */
+    /* A küldött referencia alapján: bal oldali, minimap fölötti/feletti RealRPG stack */
     --action-left: 142px;
     --action-top: 18px;
     --action-width: 455px;
@@ -114,7 +114,7 @@ body,
 }
 
 .action-row.type-purple .action-bubble,
-.action-row:not(.type-pink):not(.type-red):not(.type-admin):not(.type-jail):not(.type-kick):not(.type-punishment):not(.type-system):not(.type-inventory):not(.type-error):not(.type-warning):not(.type-wait):not(.type-success):not(.type-ooc) .action-bubble {
+.action-row:not(.type-pink):not(.type-red):not(.type-admin):not(.type-jail):not(.type-kick):not(.type-punishment):not(.type-system):not(.type-inventory):not(.type-error):not(.type-warning):not(.type-wait):not(.type-success):not(.type-findly):not(.type-ooc) .action-bubble {
     background: linear-gradient(180deg, var(--purple-bg-top), var(--purple-bg));
     border: 1px solid var(--purple-border);
 }
@@ -169,7 +169,8 @@ body,
 .action-row.type-error,
 .action-row.type-warning,
 .action-row.type-wait,
-.action-row.type-success {
+.action-row.type-success,
+.action-row.type-findly {
     width: 395px;
     min-height: 42px;
     padding-left: 52px;
@@ -186,7 +187,8 @@ body,
 .action-row.type-error .action-bubble,
 .action-row.type-warning .action-bubble,
 .action-row.type-wait .action-bubble,
-.action-row.type-success .action-bubble {
+.action-row.type-success .action-bubble,
+.action-row.type-findly .action-bubble {
     min-height: 42px;
     justify-content: flex-start;
     padding: 10px 14px;
@@ -285,6 +287,21 @@ body,
     padding: 9px 12px;
     background: linear-gradient(180deg, rgba(42, 76, 53, .88), rgba(22, 45, 30, .78));
     color: rgba(255, 255, 255, .91);
+}
+
+/* Findly (Quasar Smartphone V3 piactér app) hirdetés értesítés: sárga háttér, fekete szöveg. */
+.action-row.type-findly .action-bubble {
+    min-height: 38px;
+    padding: 9px 12px;
+    background: linear-gradient(180deg, #ffe066, #ffcc00);
+    border: 1px solid rgba(120, 96, 0, .55);
+    color: #1a1a1a;
+    text-shadow: none;
+    font-weight: 800;
+}
+
+.action-row.type-findly .action-panel-icon {
+    background: rgba(20, 16, 0, .90);
 }
 
 .action-row.type-ooc .action-bubble {

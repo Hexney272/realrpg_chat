@@ -9,16 +9,16 @@ A `qs-vehiclekeys` kliens fájljában keresd meg azt a részt, ahol a script má
 Zárás után:
 
 ```lua
-if GetResourceState('seerp_chat_clone') == 'started' then
-    exports['seerp_chat_clone']:ReportVehicleLockState(vehicle, true)
+if GetResourceState('realrpg_chat') == 'started' then
+    exports['realrpg_chat']:ReportVehicleLockState(vehicle, true)
 end
 ```
 
 Nyitás után:
 
 ```lua
-if GetResourceState('seerp_chat_clone') == 'started' then
-    exports['seerp_chat_clone']:ReportVehicleLockState(vehicle, false)
+if GetResourceState('realrpg_chat') == 'started' then
+    exports['realrpg_chat']:ReportVehicleLockState(vehicle, false)
 end
 ```
 
@@ -27,23 +27,23 @@ end
 Ha nálad a lock/unlock logika server oldalon van, ezt használd:
 
 ```lua
-if GetResourceState('seerp_chat_clone') == 'started' then
-    exports['seerp_chat_clone']:SendVehicleLockByPlate(source, plate, true, vehicleLabel)
+if GetResourceState('realrpg_chat') == 'started' then
+    exports['realrpg_chat']:SendVehicleLockByPlate(source, plate, true, vehicleLabel)
 end
 ```
 
 Nyitásnál:
 
 ```lua
-if GetResourceState('seerp_chat_clone') == 'started' then
-    exports['seerp_chat_clone']:SendVehicleLockByPlate(source, plate, false, vehicleLabel)
+if GetResourceState('realrpg_chat') == 'started' then
+    exports['realrpg_chat']:SendVehicleLockByPlate(source, plate, false, vehicleLabel)
 end
 ```
 
 A `vehicleLabel` opcionális. Ha nincs nálad ilyen változó, hagyd ki:
 
 ```lua
-exports['seerp_chat_clone']:SendVehicleLockByPlate(source, plate, true)
+exports['realrpg_chat']:SendVehicleLockByPlate(source, plate, true)
 ```
 
 ## Teszt eventek
@@ -51,14 +51,14 @@ exports['seerp_chat_clone']:SendVehicleLockByPlate(source, plate, true)
 Kliens oldali teszthez:
 
 ```lua
-TriggerEvent('seerp_chat:client:qsVehicleLockState', vehicle, true)
-TriggerEvent('seerp_chat:client:qsVehicleLockState', vehicle, false)
+TriggerEvent('realrpg_chat:client:qsVehicleLockState', vehicle, true)
+TriggerEvent('realrpg_chat:client:qsVehicleLockState', vehicle, false)
 ```
 
 Szerver oldali teszthez:
 
 ```lua
-TriggerEvent('seerp_chat:server:qsVehicleLockState', {
+TriggerEvent('realrpg_chat:server:qsVehicleLockState', {
     plate = 'ABC123',
     vehicleLabel = 'RUNE Cheburek 1200',
     locked = true

@@ -70,7 +70,7 @@ Config.SystemNotifications = {
 
         -- true = akkor is érzékeli, ha a telefon/map app csak simán GTA waypointot rak le.
         -- Ha nem akarod, hogy a sima térképen kézzel lerakott waypoint is értesítést adjon, állítsd false-ra,
-        -- és hívd meg a seerp_chat:client:mapMarked eventet a telefon scriptedből.
+        -- és hívd meg a realrpg_chat:client:mapMarked eventet a telefon scriptedből.
         detectWaypointSet = true,
         ignoreFirstWaypoint = true,
         pollInterval = 700,
@@ -79,7 +79,7 @@ Config.SystemNotifications = {
         -- Quasar/telefon map app eventek. Ha a te qs-smartphone v3 verziód más eventet használ,
         -- csak írd hozzá ide.
         events = {
-            'seerp_chat:client:mapMarked',
+            'realrpg_chat:client:mapMarked',
             'qs-smartphone:client:setWaypoint',
             'qs-smartphone-pro:client:setWaypoint',
             'qs-smartphone:client:setGps',
@@ -96,10 +96,50 @@ Config.SystemNotifications = {
         message = 'Átléptél a határon egy légijárművel.',
         icon = 'assets/airborder.svg',
         events = {
-            'seerp_chat:client:airBorderCrossed',
+            'realrpg_chat:client:airBorderCrossed',
             'realrpg:client:airBorderCrossed',
             'border:client:aircraftCrossed',
             'airspace:client:borderCrossed'
+        }
+    },
+
+    -- Quasar Smartphone V3 "Findly" (piactér/hirdetés) app: ha a játékos felad egy hirdetést,
+    -- ez a sárga hátterű, fekete szövegű üzenet jelenik meg a chatben: [Findly] - Új hirdetés
+    Findly = {
+        enabled = true,
+        message = '[Findly] - Új hirdetés',
+        icon = 'assets/phone.svg',
+
+        -- true = mindenkinek megjelenik a szerveren (mint egy piactér-szintű értesítés).
+        -- false = csak annak a játékosnak jelenik meg, aki a hirdetést felrakta.
+        broadcast = true,
+
+        -- Quasar Smartphone V3 Findly/piactér app kliens eventjei. Ha a te verziód más eventet
+        -- dob a hirdetés feladásakor, csak írd hozzá ide (nem kell mást módosítani).
+        events = {
+            'realrpg_chat:client:findlyAdPosted',
+            'qs-smartphone:client:findlyAdPosted',
+            'qs-smartphone-pro:client:findlyAdPosted',
+            'qs-smartphone:client:findlyCreateAd',
+            'qs-smartphone-pro:client:findlyCreateAd',
+            'qs-smartphone:client:findly:adCreated',
+            'qs-smartphone-pro:client:findly:adCreated',
+            'qs-smartphone:client:marketplace:adCreated',
+            'qs-smartphone-pro:client:marketplace:adCreated',
+            'findly:client:adPosted',
+            'findly:client:adCreated',
+            'findly:client:newAd'
+        },
+
+        -- Ha nálad a hirdetés feladása szerver oldalon dől el (pl. adatbázis mentés után),
+        -- ezeket a szerver eventeket is figyeli. Server oldalról ilyenkor a forrás játékos
+        -- (source) lesz a hirdetés feladója.
+        serverEvents = {
+            'realrpg_chat:server:findlyAdPosted',
+            'qs-smartphone:server:findlyAdPosted',
+            'qs-smartphone-pro:server:findlyAdPosted',
+            'findly:server:adPosted',
+            'findly:server:adCreated'
         }
     }
 }
@@ -316,8 +356,8 @@ Config.AutoIntegrations = {
 
         -- qs-vehiclekeys kompatibilis bridge.
         -- A legstabilabb működéshez a qs-vehiclekeys sikeres lock/unlock részébe hívd meg:
-        -- exports['seerp_chat_clone']:ReportVehicleLockState(vehicle, true)  -- zárás
-        -- exports['seerp_chat_clone']:ReportVehicleLockState(vehicle, false) -- nyitás
+        -- exports['realrpg_chat']:ReportVehicleLockState(vehicle, true)  -- zárás
+        -- exports['realrpg_chat']:ReportVehicleLockState(vehicle, false) -- nyitás
         provider = 'qs-vehiclekeys',
         qsVehicleKeys = true,
 
@@ -331,7 +371,7 @@ Config.AutoIntegrations = {
 
         -- Gyakori lock script eventek aliasai. A qs prefixeket is felvettem, ha a verziód dob ilyen eventet.
         lockEvents = {
-            'seerp_chat:client:vehicleLocked',
+            'realrpg_chat:client:vehicleLocked',
             'realrpg_keys:client:vehicleLocked',
             'vehiclekeys:client:vehicleLocked',
             'qs-vehiclekeys:client:vehicleLocked',
@@ -341,7 +381,7 @@ Config.AutoIntegrations = {
             'qs-vehiclekeys:client:locked'
         },
         unlockEvents = {
-            'seerp_chat:client:vehicleUnlocked',
+            'realrpg_chat:client:vehicleUnlocked',
             'realrpg_keys:client:vehicleUnlocked',
             'vehiclekeys:client:vehicleUnlocked',
             'qs-vehiclekeys:client:vehicleUnlocked',
@@ -351,7 +391,7 @@ Config.AutoIntegrations = {
             'qs-vehiclekeys:client:unlocked'
         },
         toggleEvents = {
-            'seerp_chat:client:vehicleLockToggle',
+            'realrpg_chat:client:vehicleLockToggle',
             'realrpg_keys:client:toggleLock',
             'vehiclekeys:client:toggleLock',
             'qs-vehiclekeys:client:vehicleLockToggle',
@@ -379,7 +419,7 @@ Config.InventoryNotifications = {
 
 -- Automata tárgyhasználat RP üzenetek.
 -- ox_inventory hook alapján működik: amikor a játékos használ egy beállított itemet,
--- lila SeeRPG buborék jelenik meg a chat stackben és opcionálisan a karakter felett is.
+-- lila RealRPG buborék jelenik meg a chat stackben és opcionálisan a karakter felett is.
 Config.ItemUse = {
     enabled = true,
     hookOxInventory = true,
@@ -537,6 +577,7 @@ Config.Commands = {
     holster = 'holster',
     demo = 'chatdemo',
     mapdemo = 'mapdemo',
+    findlydemo = 'findlydemo',
     chatrefdemo = 'chatrefdemo',
     clear = 'clearseerchat'
 }
@@ -553,6 +594,7 @@ Config.CommandSuggestions = {
     { name = 'wait', help = 'Animáció: várakozás.', params = { { name = 'Animáció' } } },
     { name = 'sit', help = 'Animáció: ülés.', params = { { name = 'Animáció' } } },
     { name = 'holster', help = 'Fegyver elrakás/elővétel animáció.' },
+    { name = 'findlydemo', help = 'Findly hirdetés értesítés tesztje.' },
     { name = 'chatrefdemo', help = 'A most küldött admin/inventory referencia üzenetek tesztje.' },
     { name = 'clearseerchat', help = 'Saját chat UI törlése.' }
 }

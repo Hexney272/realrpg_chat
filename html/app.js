@@ -18,7 +18,7 @@
         }
     };
 
-    const resourceName = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'seerp_chat_clone';
+    const resourceName = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'realrpg_chat';
 
     function postNui(name, data) {
         fetch(`https://${resourceName}/${name}`, {
@@ -60,7 +60,7 @@
         return n.toLocaleString('hu-HU').replace(/\u00a0/g, ' ');
     }
 
-    const PANEL_TYPES = new Set(['admin', 'system', 'kick', 'jail', 'punishment', 'inventory', 'error', 'warning', 'wait', 'success']);
+    const PANEL_TYPES = new Set(['admin', 'system', 'kick', 'jail', 'punishment', 'inventory', 'error', 'warning', 'wait', 'success', 'findly']);
 
     function cleanType(type) {
         const value = String(type || '').toLowerCase();
@@ -72,6 +72,7 @@
         if (value === 'warning' || value === 'warn') return 'warning';
         if (value === 'wait' || value === 'cooldown') return 'wait';
         if (value === 'success') return 'success';
+        if (value === 'findly') return 'findly';
         if (value === 'system' || value === 'notice' || value === 'map' || value === 'phone' || value === 'border' || value === 'airborder') return 'system';
         if (value === 'pink' || value === 'sms') return 'pink';
         if (value === 'red' || value === 'do') return 'red';
