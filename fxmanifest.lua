@@ -3,7 +3,7 @@ game 'gta5'
 lua54 'yes'
 
 author 'ChatGPT'
-description 'SeeRPG-style custom NUI chat/payment/admin/inventory notifications for ESX Legacy'
+description 'RealRPG-style custom NUI chat/payment/admin/inventory notifications for ESX Legacy'
 version '1.3.0'
 
 shared_script 'config.lua'

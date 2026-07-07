@@ -140,6 +140,25 @@ local function showAirBorderNotification()
     showSystemNotification('airBorder', cfg.message, cfg.icon, cfg.duration)
 end
 
+-- Findly (Quasar Smartphone V3 piactér app) hirdetés feladás értesítés.
+-- Sárga hátterű, fekete szövegű buborék: [Findly] - Új hirdetés
+local function showFindlyAdNotification()
+    local cfg = Config.SystemNotifications and Config.SystemNotifications.Findly
+    if not cfg or not cfg.enabled then return end
+
+    if cfg.broadcast then
+        TriggerServerEvent('realrpg_chat:server:findlyAdBroadcast')
+        return
+    end
+
+    addActionMessage({
+        type = 'findly',
+        text = tostring(cfg.message or '[Findly] - Új hirdetés'),
+        icon = cfg.icon or 'assets/phone.svg',
+        duration = cfg.duration or Config.SystemNotifications.duration
+    })
+end
+
 RegisterNUICallback('ready', function(_, cb)
     uiReady = true
 
@@ -237,18 +256,18 @@ RegisterNUICallback('chatSubmit', function(data, cb)
         if message:sub(1, 1) == '/' then
             ExecuteCommand(message:sub(2))
         else
-            TriggerServerEvent('seerp_chat:server:normalMessage', message)
+            TriggerServerEvent('realrpg_chat:server:normalMessage', message)
         end
     end
 
     cb('ok')
 end)
 
-RegisterCommand('seerp_chat_open', function()
+RegisterCommand('realrpg_chat_open', function()
     openChat()
 end, false)
 
-RegisterKeyMapping('seerp_chat_open', 'SeeRPG chat megnyitása', 'keyboard', Config.ChatInput.defaultKey or 'T')
+RegisterKeyMapping('realrpg_chat_open', 'RealRPG chat megnyitása', 'keyboard', Config.ChatInput.defaultKey or 'T')
 
 CreateThread(function()
     while true do
@@ -266,31 +285,35 @@ CreateThread(function()
     end
 end)
 
-RegisterNetEvent('seerp_chat:client:addAction', function(data)
+RegisterNetEvent('realrpg_chat:client:addAction', function(data)
     addActionMessage(data)
 end)
 
-RegisterNetEvent('seerp_chat:client:showPayment', function(data)
+RegisterNetEvent('realrpg_chat:client:showPayment', function(data)
     data = data or {}
     data.duration = data.duration or Config.Payment.duration
     sendUI('showPayment', data)
 end)
 
-RegisterNetEvent('seerp_chat:client:clear', function()
+RegisterNetEvent('realrpg_chat:client:clear', function()
     sendUI('clear')
 end)
 
 
-RegisterNetEvent('seerp_chat:client:systemNotification', function(text, icon, duration)
+RegisterNetEvent('realrpg_chat:client:systemNotification', function(text, icon, duration)
     showSystemNotification(tostring(text or 'system'), text, icon, duration)
 end)
 
-RegisterNetEvent('seerp_chat:client:mapMarked', function()
+RegisterNetEvent('realrpg_chat:client:mapMarked', function()
     showMapMarkedNotification()
 end)
 
-RegisterNetEvent('seerp_chat:client:airBorderCrossed', function()
+RegisterNetEvent('realrpg_chat:client:airBorderCrossed', function()
     showAirBorderNotification()
+end)
+
+RegisterNetEvent('realrpg_chat:client:findlyAdPosted', function()
+    showFindlyAdNotification()
 end)
 
 -- Sok régi script chat:addMessage-t használ. Ezt is átfordítjuk a saját UI-ra.
@@ -345,7 +368,7 @@ local function addOverheadMessage(data)
     overheadMessages[serverId] = list
 end
 
-RegisterNetEvent('seerp_chat:client:addOverhead', function(data)
+RegisterNetEvent('realrpg_chat:client:addOverhead', function(data)
     addOverheadMessage(data)
 end)
 
@@ -520,11 +543,11 @@ RegisterCommand(Config.Commands.demo, function()
     }
 
     for _, row in ipairs(demoRows) do
-        TriggerEvent('seerp_chat:client:addAction', row)
+        TriggerEvent('realrpg_chat:client:addAction', row)
         Wait(90)
     end
 
-    TriggerEvent('seerp_chat:client:addOverhead', {
+    TriggerEvent('realrpg_chat:client:addOverhead', {
         type = 'red',
         kind = 'do',
         text = '** SMS-t kapott. (Giorgio Fenucci) **',
@@ -533,7 +556,7 @@ RegisterCommand(Config.Commands.demo, function()
 
     Wait(260)
 
-    TriggerEvent('seerp_chat:client:addOverhead', {
+    TriggerEvent('realrpg_chat:client:addOverhead', {
         type = 'purple',
         kind = 'me',
         text = '** Elrakott egy Seemsung S10-et **',
@@ -543,7 +566,7 @@ RegisterCommand(Config.Commands.demo, function()
     Wait(260)
 
     -- Tárgyhasználat referencia demo: avatar bal oldalon, lila buborék.
-    TriggerEvent('seerp_chat:client:addAction', {
+    TriggerEvent('realrpg_chat:client:addAction', {
         type = 'purple',
         avatarSide = 'left',
         text = '** Mauro Luigi ivott valamit (Sprunk (dobozos)) **',
@@ -552,14 +575,14 @@ RegisterCommand(Config.Commands.demo, function()
 
     Wait(120)
 
-    TriggerEvent('seerp_chat:client:addAction', {
+    TriggerEvent('realrpg_chat:client:addAction', {
         type = 'purple',
         avatarSide = 'left',
         text = '** Mauro Luigi elővett egy Seemsung S10-et **',
         source = src
     })
 
-    TriggerEvent('seerp_chat:client:showPayment', {
+    TriggerEvent('realrpg_chat:client:showPayment', {
         sender = 'Joe Anderson',
         amount = 50000,
         tax = 1000,
@@ -579,6 +602,10 @@ RegisterCommand(Config.Commands.mapdemo or 'mapdemo', function()
     showAirBorderNotification()
 end, false)
 
+RegisterCommand(Config.Commands.findlydemo or 'findlydemo', function()
+    showFindlyAdNotification()
+end, false)
+
 local function triggerSeatbeltState(state)
     if not Config.Integrations.Seatbelt.enabled then return end
     state = state == true
@@ -588,7 +615,7 @@ local function triggerSeatbeltState(state)
 
     lastSeatbeltState = state
     lastSeatbeltSent = now
-    TriggerServerEvent('seerp_chat:server:seatbeltState', state)
+    TriggerServerEvent('realrpg_chat:server:seatbeltState', state)
 end
 
 local function triggerPhoneState(state)
@@ -600,7 +627,7 @@ local function triggerPhoneState(state)
 
     lastPhoneState = state
     lastPhoneSent = now
-    TriggerServerEvent('seerp_chat:server:phoneState', state)
+    TriggerServerEvent('realrpg_chat:server:phoneState', state)
 end
 
 local function extractSenderName(payload)
@@ -622,7 +649,7 @@ local function triggerSmsReceived(senderName)
     local now = GetGameTimer()
     if (now - lastSmsSent) < 650 then return end
     lastSmsSent = now
-    TriggerServerEvent('seerp_chat:server:smsReceived', tostring(senderName or 'Ismeretlen'))
+    TriggerServerEvent('realrpg_chat:server:smsReceived', tostring(senderName or 'Ismeretlen'))
 end
 
 
@@ -645,54 +672,54 @@ local function triggerPhoneRinging(callerName)
     local now = GetGameTimer()
     if (now - lastPhoneRingSent) < 900 then return end
     lastPhoneRingSent = now
-    TriggerServerEvent('seerp_chat:server:phoneRinging', tostring(callerName or 'Ismeretlen'))
+    TriggerServerEvent('realrpg_chat:server:phoneRinging', tostring(callerName or 'Ismeretlen'))
 end
 
 -- Direkt integrációs eventek. Ezeket bármelyik scripted hívhatja kliens oldalon.
-RegisterNetEvent('seerp_chat:client:seatbeltState', function(state)
+RegisterNetEvent('realrpg_chat:client:seatbeltState', function(state)
     triggerSeatbeltState(state)
 end)
 
-RegisterNetEvent('seerp_chat:client:phoneState', function(state)
+RegisterNetEvent('realrpg_chat:client:phoneState', function(state)
     triggerPhoneState(state)
 end)
 
-RegisterNetEvent('seerp_chat:client:smsReceived', function(senderName)
+RegisterNetEvent('realrpg_chat:client:smsReceived', function(senderName)
     triggerSmsReceived(senderName)
 end)
 
-RegisterNetEvent('seerp_chat:client:phoneRinging', function(callerName)
+RegisterNetEvent('realrpg_chat:client:phoneRinging', function(callerName)
     triggerPhoneRinging(callerName)
 end)
 
-RegisterNetEvent('seerp_chat:client:inventoryNotify', function(codeOrText, msgType)
-    TriggerServerEvent('seerp_chat:server:inventoryNotify', codeOrText, msgType)
+RegisterNetEvent('realrpg_chat:client:inventoryNotify', function(codeOrText, msgType)
+    TriggerServerEvent('realrpg_chat:server:inventoryNotify', codeOrText, msgType)
 end)
 
-RegisterNetEvent('seerp_chat:client:vehicleStorageOpen', function(storage)
-    TriggerServerEvent('seerp_chat:server:vehicleStorageOpen', storage)
+RegisterNetEvent('realrpg_chat:client:vehicleStorageOpen', function(storage)
+    TriggerServerEvent('realrpg_chat:server:vehicleStorageOpen', storage)
 end)
 
-RegisterNetEvent('seerp_chat:client:vehicleStorageItem', function(data)
-    TriggerServerEvent('seerp_chat:server:vehicleStorageItem', data or {})
+RegisterNetEvent('realrpg_chat:client:vehicleStorageItem', function(data)
+    TriggerServerEvent('realrpg_chat:server:vehicleStorageItem', data or {})
 end)
 
 local findVehicleByPlate
 local reportVehicleLockState
 
-RegisterNetEvent('seerp_chat:client:vehicleLock', function(vehicleOrPayload, locked, vehicleLabel, plate)
+RegisterNetEvent('realrpg_chat:client:vehicleLock', function(vehicleOrPayload, locked, vehicleLabel, plate)
     -- Régi kompatibilitás: ha csak string label érkezik, ugyanúgy működik.
     -- Új kompatibilitás: entity / rendszám / qs payload esetén pontos járműnevet cache-el.
     if type(vehicleOrPayload) == 'string' and not findVehicleByPlate(vehicleOrPayload) and not vehicleLabel and not plate then
-        TriggerServerEvent('seerp_chat:server:vehicleLock', vehicleOrPayload, locked)
+        TriggerServerEvent('realrpg_chat:server:vehicleLock', vehicleOrPayload, locked)
         return
     end
 
     reportVehicleLockState(vehicleOrPayload, locked, vehicleLabel, plate)
 end)
 
-RegisterNetEvent('seerp_chat:client:vehicleTarp', function(vehicleLabel)
-    TriggerServerEvent('seerp_chat:server:vehicleTarp', vehicleLabel)
+RegisterNetEvent('realrpg_chat:client:vehicleTarp', function(vehicleLabel)
+    TriggerServerEvent('realrpg_chat:server:vehicleTarp', vehicleLabel)
 end)
 
 local function trimString(value)
@@ -780,7 +807,7 @@ local function cacheVehicleLabelForServer(vehicle)
     local plate = getVehiclePlate(vehicle)
     local label = getVehicleDisplayLabel(vehicle)
     if plate and Config.AutoIntegrations and Config.AutoIntegrations.oxInventory and Config.AutoIntegrations.oxInventory.cacheVehicleLabelFromClient ~= false then
-        TriggerServerEvent('seerp_chat:server:setVehicleLabel', plate, label)
+        TriggerServerEvent('realrpg_chat:server:setVehicleLabel', plate, label)
     end
     return label, plate
 end
@@ -794,7 +821,7 @@ local function sendVehicleLockState(vehicle, locked)
     lastVehicleLockSent = now
 
     local label, plate = cacheVehicleLabelForServer(vehicle)
-    TriggerServerEvent('seerp_chat:server:vehicleLockByPlate', {
+    TriggerServerEvent('realrpg_chat:server:vehicleLockByPlate', {
         vehicleLabel = label or getVehicleDisplayLabel(vehicle),
         plate = plate,
         locked = locked == true
@@ -855,7 +882,7 @@ function reportVehicleLockState(vehicleOrPayload, lockedFallback, labelFallback,
     end
 
     if label and label ~= '' or plate and plate ~= '' then
-        TriggerServerEvent('seerp_chat:server:vehicleLockByPlate', {
+        TriggerServerEvent('realrpg_chat:server:vehicleLockByPlate', {
             vehicleLabel = label,
             plate = plate,
             locked = locked == true
@@ -872,11 +899,11 @@ function reportVehicleLockState(vehicleOrPayload, lockedFallback, labelFallback,
     return false
 end
 
-RegisterNetEvent('seerp_chat:client:qsVehicleLockState', function(vehicleOrPayload, locked, vehicleLabel, plate)
+RegisterNetEvent('realrpg_chat:client:qsVehicleLockState', function(vehicleOrPayload, locked, vehicleLabel, plate)
     reportVehicleLockState(vehicleOrPayload, locked, vehicleLabel, plate)
 end)
 
-RegisterNetEvent('seerp_chat:client:vehicleLockState', function(vehicleOrPayload, locked, vehicleLabel, plate)
+RegisterNetEvent('realrpg_chat:client:vehicleLockState', function(vehicleOrPayload, locked, vehicleLabel, plate)
     reportVehicleLockState(vehicleOrPayload, locked, vehicleLabel, plate)
 end)
 
@@ -897,7 +924,7 @@ RegisterNetEvent('ox_inventory:client:openVehicleInventory', function(data)
 
     local vehicle = findVehicleByPlate(data.plate)
     local label, plate = cacheVehicleLabelForServer(vehicle)
-    TriggerServerEvent('seerp_chat:server:vehicleStorageOpen', data.type or data.inventoryType or 'glovebox', label, plate or data.plate)
+    TriggerServerEvent('realrpg_chat:server:vehicleStorageOpen', data.type or data.inventoryType or 'glovebox', label, plate or data.plate)
 end)
 
 -- Direkt lock/unlock event aliasok más key scripthez és qs-vehiclekeyshez.
@@ -912,7 +939,7 @@ CreateThread(function()
         if registered[eventName] then return end
         registered[eventName] = true
 
-        if eventName ~= 'seerp_chat:client:vehicleLock' then
+        if eventName ~= 'realrpg_chat:client:vehicleLock' then
             RegisterNetEvent(eventName, function(vehicleOrPayload, locked, vehicleLabel, plate)
                 if type(locked) ~= 'boolean' then locked = defaultLocked end
                 reportVehicleLockState(vehicleOrPayload, locked, vehicleLabel, plate)
@@ -991,8 +1018,8 @@ CreateThread(function()
     end
 end)
 
-RegisterNetEvent('seerp_chat:client:itemUsed', function(itemName, itemLabel)
-    TriggerServerEvent('seerp_chat:server:itemUsed', itemName, itemLabel)
+RegisterNetEvent('realrpg_chat:client:itemUsed', function(itemName, itemLabel)
+    TriggerServerEvent('realrpg_chat:server:itemUsed', itemName, itemLabel)
 end)
 
 -- Konfigurált seatbelt eventek.
@@ -1121,7 +1148,7 @@ CreateThread(function()
     local map = cfg.Map
     if map and map.enabled then
         for _, eventName in ipairs(map.events or {}) do
-            if eventName ~= 'seerp_chat:client:mapMarked' then
+            if eventName ~= 'realrpg_chat:client:mapMarked' then
                 RegisterNetEvent(eventName, function()
                     showMapMarkedNotification()
                 end)
@@ -1132,9 +1159,20 @@ CreateThread(function()
     local air = cfg.AirBorder
     if air and air.enabled then
         for _, eventName in ipairs(air.events or {}) do
-            if eventName ~= 'seerp_chat:client:airBorderCrossed' then
+            if eventName ~= 'realrpg_chat:client:airBorderCrossed' then
                 RegisterNetEvent(eventName, function()
                     showAirBorderNotification()
+                end)
+            end
+        end
+    end
+
+    local findly = cfg.Findly
+    if findly and findly.enabled then
+        for _, eventName in ipairs(findly.events or {}) do
+            if eventName ~= 'realrpg_chat:client:findlyAdPosted' then
+                RegisterNetEvent(eventName, function()
+                    showFindlyAdNotification()
                 end)
             end
         end
@@ -1200,10 +1238,10 @@ exports('ShowPayment', function(data)
 end)
 exports('AddOverheadMessage', addOverheadMessage)
 exports('SendMeMessage', function(message)
-    TriggerServerEvent('seerp_chat:server:rpAction', 'me', message)
+    TriggerServerEvent('realrpg_chat:server:rpAction', 'me', message)
 end)
 exports('SendDoMessage', function(message)
-    TriggerServerEvent('seerp_chat:server:rpAction', 'do', message)
+    TriggerServerEvent('realrpg_chat:server:rpAction', 'do', message)
 end)
 exports('SetSeatbeltState', triggerSeatbeltState)
 exports('SetPhoneState', triggerPhoneState)
@@ -1214,22 +1252,23 @@ exports('ShowSystemNotification', function(text, icon, duration)
 end)
 exports('ShowMapMarked', showMapMarkedNotification)
 exports('ShowAirBorderCrossed', showAirBorderNotification)
+exports('ShowFindlyAdPosted', showFindlyAdNotification)
 exports('ShowInventoryNotification', function(codeOrText, msgType)
-    TriggerServerEvent('seerp_chat:server:inventoryNotify', codeOrText, msgType)
+    TriggerServerEvent('realrpg_chat:server:inventoryNotify', codeOrText, msgType)
 end)
 exports('SendVehicleStorageOpen', function(storage)
-    TriggerServerEvent('seerp_chat:server:vehicleStorageOpen', storage)
+    TriggerServerEvent('realrpg_chat:server:vehicleStorageOpen', storage)
 end)
 exports('SendVehicleStorageItem', function(data)
-    TriggerServerEvent('seerp_chat:server:vehicleStorageItem', data or {})
+    TriggerServerEvent('realrpg_chat:server:vehicleStorageItem', data or {})
 end)
 exports('SendVehicleLockMessage', function(vehicleLabel, locked)
-    TriggerServerEvent('seerp_chat:server:vehicleLock', vehicleLabel, locked)
+    TriggerServerEvent('realrpg_chat:server:vehicleLock', vehicleLabel, locked)
 end)
 exports('SendVehicleTarpMessage', function(vehicleLabel)
-    TriggerServerEvent('seerp_chat:server:vehicleTarp', vehicleLabel)
+    TriggerServerEvent('realrpg_chat:server:vehicleTarp', vehicleLabel)
 end)
 
 exports('SendItemUseMessage', function(itemName, itemLabel)
-    TriggerServerEvent('seerp_chat:server:itemUsed', itemName, itemLabel)
+    TriggerServerEvent('realrpg_chat:server:itemUsed', itemName, itemLabel)
 end)

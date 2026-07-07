@@ -18,14 +18,14 @@ local function trim(value)
 end
 
 local function notify(target, data)
-    TriggerClientEvent('seerp_chat:client:addAction', target, data)
+    TriggerClientEvent('realrpg_chat:client:addAction', target, data)
 end
 
 
 local function showSystemNotification(target, text, icon, duration)
     local cfg = Config.SystemNotifications
     if not cfg or not cfg.enabled then return end
-    TriggerClientEvent('seerp_chat:client:systemNotification', target, text, icon, duration or cfg.duration)
+    TriggerClientEvent('realrpg_chat:client:systemNotification', target, text, icon, duration or cfg.duration)
 end
 
 local function showMapMarked(target)
@@ -40,8 +40,35 @@ local function showAirBorderCrossed(target)
     showSystemNotification(target, cfg.message, cfg.icon, cfg.duration)
 end
 
+-- Findly (Quasar Smartphone V3 piactér app) hirdetés feladás értesítés.
+-- Sárga hátterű, fekete szövegű buborék: [Findly] - Új hirdetés
+local function showFindlyAd(target)
+    local cfg = Config.SystemNotifications and Config.SystemNotifications.Findly
+    if not cfg or not cfg.enabled then return end
+
+    notify(target or -1, {
+        type = 'findly',
+        text = tostring(cfg.message or '[Findly] - Új hirdetés'),
+        icon = cfg.icon or 'assets/phone.svg',
+        duration = cfg.duration or Config.SystemNotifications.duration
+    })
+end
+
+local function showFindlyAdBroadcast(posterSource)
+    local cfg = Config.SystemNotifications and Config.SystemNotifications.Findly
+    if not cfg or not cfg.enabled then return end
+
+    if cfg.broadcast then
+        for _, playerId in ipairs(GetPlayers()) do
+            showFindlyAd(tonumber(playerId))
+        end
+    else
+        showFindlyAd(tonumber(posterSource))
+    end
+end
+
 local function showPayment(target, data)
-    TriggerClientEvent('seerp_chat:client:showPayment', target, data)
+    TriggerClientEvent('realrpg_chat:client:showPayment', target, data)
 end
 
 local function getName(source)
@@ -81,7 +108,7 @@ local function sendOverhead(targets, originSource, text, kind, msgType)
     }
 
     for _, target in ipairs(targets) do
-        TriggerClientEvent('seerp_chat:client:addOverhead', target, payload)
+        TriggerClientEvent('realrpg_chat:client:addOverhead', target, payload)
     end
 end
 
@@ -305,7 +332,7 @@ local function registerOxItemUseHook()
     end)
 
     if not ok or not hookId then
-        print(('[seerp_chat_clone] ox_inventory item use hook sikertelen: %s'):format(tostring(hookId)))
+        print(('[realrpg_chat] ox_inventory item use hook sikertelen: %s'):format(tostring(hookId)))
         return
     end
 
@@ -319,7 +346,7 @@ local function registerOxItemUseHook()
         end)
     end
 
-    print(('[seerp_chat_clone] ox_inventory item use hook aktív: %s'):format(tostring(hookId)))
+    print(('[realrpg_chat] ox_inventory item use hook aktív: %s'):format(tostring(hookId)))
 end
 
 local function sendSmsReceived(target, senderName)
@@ -711,7 +738,7 @@ RegisterNetEvent('ox_inventory:server:dropItem', function(itemName, count)
     sendWorldItemAction(source, 'drop', { name = itemName, count = count })
 end)
 
-RegisterNetEvent('seerp_chat:server:normalMessage', function(message)
+RegisterNetEvent('realrpg_chat:server:normalMessage', function(message)
     local source = source
     if type(message) ~= 'string' then return end
     message = trim(message)
@@ -786,6 +813,11 @@ RegisterCommand(Config.Commands.mapdemo or 'mapdemo', function(source)
     end)
 end, false)
 
+RegisterCommand(Config.Commands.findlydemo or 'findlydemo', function(source)
+    if source == 0 then return end
+    showFindlyAdBroadcast(source)
+end, false)
+
 
 RegisterCommand(Config.Commands.chatrefdemo or 'chatrefdemo', function(source)
     if source == 0 then return end
@@ -819,30 +851,53 @@ RegisterCommand(Config.Commands.chatrefdemo or 'chatrefdemo', function(source)
     end)
 end, false)
 
-RegisterNetEvent('seerp_chat:server:rpAction', function(kind, message)
+RegisterNetEvent('realrpg_chat:server:rpAction', function(kind, message)
     local src = source
     if kind ~= 'me' and kind ~= 'do' and kind ~= 'try' then kind = 'me' end
     sendRpAction(src, kind, message)
 end)
 
-RegisterNetEvent('seerp_chat:server:smsReceived', function(senderName)
+RegisterNetEvent('realrpg_chat:server:smsReceived', function(senderName)
     sendSmsReceived(source, senderName)
 end)
 
 
-RegisterNetEvent('seerp_chat:server:systemNotification', function(text, icon, duration)
+RegisterNetEvent('realrpg_chat:server:systemNotification', function(text, icon, duration)
     showSystemNotification(source, tostring(text or ''), icon, duration)
 end)
 
-RegisterNetEvent('seerp_chat:server:mapMarked', function()
+RegisterNetEvent('realrpg_chat:server:mapMarked', function()
     showMapMarked(source)
 end)
 
-RegisterNetEvent('seerp_chat:server:airBorderCrossed', function()
+RegisterNetEvent('realrpg_chat:server:airBorderCrossed', function()
     showAirBorderCrossed(source)
 end)
 
-RegisterNetEvent('seerp_chat:server:phoneState', function(isOpen)
+RegisterNetEvent('realrpg_chat:server:findlyAdBroadcast', function()
+    showFindlyAdBroadcast(source)
+end)
+
+RegisterNetEvent('realrpg_chat:server:findlyAdPosted', function()
+    showFindlyAdBroadcast(source)
+end)
+
+-- Ha a Findly hirdetés feladása szerver oldalon dől el (pl. adatbázis mentés után),
+-- ezek a Config.SystemNotifications.Findly.serverEvents alapján regisztrált eventek.
+CreateThread(function()
+    local cfg = Config.SystemNotifications and Config.SystemNotifications.Findly
+    if not cfg or not cfg.enabled then return end
+
+    for _, eventName in ipairs(cfg.serverEvents or {}) do
+        if eventName ~= 'realrpg_chat:server:findlyAdPosted' then
+            RegisterNetEvent(eventName, function()
+                showFindlyAdBroadcast(source)
+            end)
+        end
+    end
+end)
+
+RegisterNetEvent('realrpg_chat:server:phoneState', function(isOpen)
     local src = source
     if not Config.Integrations.Phone.enabled then return end
 
@@ -856,7 +911,7 @@ RegisterNetEvent('seerp_chat:server:phoneState', function(isOpen)
     sendRpAction(src, 'me', text)
 end)
 
-RegisterNetEvent('seerp_chat:server:seatbeltState', function(isOn)
+RegisterNetEvent('realrpg_chat:server:seatbeltState', function(isOn)
     local src = source
     if not Config.Integrations.Seatbelt.enabled then return end
 
@@ -869,24 +924,24 @@ RegisterNetEvent('seerp_chat:server:seatbeltState', function(isOn)
 end)
 
 
-RegisterNetEvent('seerp_chat:server:phoneRinging', function(callerName)
+RegisterNetEvent('realrpg_chat:server:phoneRinging', function(callerName)
     sendPhoneRinging(source, callerName)
 end)
 
-RegisterNetEvent('seerp_chat:server:inventoryNotify', function(codeOrText, msgType)
+RegisterNetEvent('realrpg_chat:server:inventoryNotify', function(codeOrText, msgType)
     showInventoryNotification(source, codeOrText, msgType)
 end)
 
-RegisterNetEvent('seerp_chat:server:setVehicleLabel', function(plate, vehicleLabel)
+RegisterNetEvent('realrpg_chat:server:setVehicleLabel', function(plate, vehicleLabel)
     cacheVehicleLabel(plate, vehicleLabel)
 end)
 
-RegisterNetEvent('seerp_chat:server:vehicleStorageOpen', function(storage, vehicleLabel, plate)
+RegisterNetEvent('realrpg_chat:server:vehicleStorageOpen', function(storage, vehicleLabel, plate)
     if plate and vehicleLabel then cacheVehicleLabel(plate, vehicleLabel) end
     sendVehicleStorageOpen(source, storage)
 end)
 
-RegisterNetEvent('seerp_chat:server:vehicleStorageItem', function(data)
+RegisterNetEvent('realrpg_chat:server:vehicleStorageItem', function(data)
     data = data or {}
     if data.plate and (data.vehicleLabel or data.vehicleName or data.vehicle) then
         cacheVehicleLabel(data.plate, data.vehicleLabel or data.vehicleName or data.vehicle)
@@ -896,11 +951,11 @@ RegisterNetEvent('seerp_chat:server:vehicleStorageItem', function(data)
     sendVehicleStorageItem(source, data.action or 'put', data.storage or data.storageType or 'glovebox', vehicleLabel, itemLabel, data.level)
 end)
 
-RegisterNetEvent('seerp_chat:server:vehicleLock', function(vehicleLabel, locked)
+RegisterNetEvent('realrpg_chat:server:vehicleLock', function(vehicleLabel, locked)
     sendVehicleLockAction(source, vehicleLabel, locked ~= false)
 end)
 
-RegisterNetEvent('seerp_chat:server:vehicleLockByPlate', function(data)
+RegisterNetEvent('realrpg_chat:server:vehicleLockByPlate', function(data)
     data = data or {}
     if data.plate and (data.vehicleLabel or data.vehicleName or data.vehicle) then
         cacheVehicleLabel(data.plate, data.vehicleLabel or data.vehicleName or data.vehicle)
@@ -910,7 +965,7 @@ RegisterNetEvent('seerp_chat:server:vehicleLockByPlate', function(data)
     sendVehicleLockAction(source, vehicleLabel, data.locked ~= false)
 end)
 
-RegisterNetEvent('seerp_chat:server:qsVehicleLockState', function(data)
+RegisterNetEvent('realrpg_chat:server:qsVehicleLockState', function(data)
     data = data or {}
     if data.plate and (data.vehicleLabel or data.vehicleName or data.vehicle) then
         cacheVehicleLabel(data.plate, data.vehicleLabel or data.vehicleName or data.vehicle)
@@ -920,17 +975,17 @@ RegisterNetEvent('seerp_chat:server:qsVehicleLockState', function(data)
     sendVehicleLockAction(source, vehicleLabel, data.locked ~= false)
 end)
 
-RegisterNetEvent('seerp_chat:server:vehicleTarp', function(vehicleLabel)
+RegisterNetEvent('realrpg_chat:server:vehicleTarp', function(vehicleLabel)
     sendVehicleTarpAction(source, vehicleLabel)
 end)
 
 -- Ezek server-resource felől is hívható események. Ne kliensről használd admin üzenetre.
-RegisterNetEvent('seerp_chat:server:adminJailMessage', function(adminLabel, targetLabel, minutes, reason)
+RegisterNetEvent('realrpg_chat:server:adminJailMessage', function(adminLabel, targetLabel, minutes, reason)
     if source and source ~= 0 then return end
     sendAdminJail(adminLabel, targetLabel, minutes, reason)
 end)
 
-RegisterNetEvent('seerp_chat:server:kickMessage', function(targetLabel, adminLabel, reason)
+RegisterNetEvent('realrpg_chat:server:kickMessage', function(targetLabel, adminLabel, reason)
     if source and source ~= 0 then return end
     sendAdminKick(targetLabel, adminLabel, reason)
 end)
@@ -952,7 +1007,7 @@ AddEventHandler('playerDropped', function()
 end)
 
 
-RegisterNetEvent('seerp_chat:server:itemUsed', function(itemName, itemLabel)
+RegisterNetEvent('realrpg_chat:server:itemUsed', function(itemName, itemLabel)
     local src = source
     if type(itemName) ~= 'string' or itemName == '' then return end
     sendItemUseAction(src, {
@@ -1006,7 +1061,7 @@ local function depositTax(finalTax)
     end)
 
     if not deposited then
-        print(('[seerp_chat_clone] Figyelem: az adó nem lett society accountba betéve. Account: %s, összeg: %s'):format(tostring(accountName), tostring(finalTax)))
+        print(('[realrpg_chat] Figyelem: az adó nem lett society accountba betéve. Account: %s, összeg: %s'):format(tostring(accountName), tostring(finalTax)))
     end
 
     return deposited
@@ -1080,13 +1135,13 @@ RegisterCommand(Config.Commands.pay, function(source, args)
     sendProximity(source, ('** %s átadott egy kis pénz neki: %s **'):format(senderName, Config.GetDisplayName(target, xTarget)), 'purple')
 end, false)
 
-RegisterNetEvent('seerp_chat:server:action', function(text, msgType)
+RegisterNetEvent('realrpg_chat:server:action', function(text, msgType)
     local source = source
     if type(text) ~= 'string' or text == '' then return end
     sendProximity(source, text, msgType or 'purple')
 end)
 
-RegisterNetEvent('seerp_chat:server:paymentNotify', function(target, data)
+RegisterNetEvent('realrpg_chat:server:paymentNotify', function(target, data)
     if not target or not data then return end
     showPayment(tonumber(target), data)
 end)
@@ -1125,6 +1180,12 @@ end)
 
 exports('ShowAirBorderCrossed', function(target)
     showAirBorderCrossed(tonumber(target))
+end)
+
+-- Findly hirdetés feladás. Ha nem adsz meg posterSource-t, mindenkinek kiírja (broadcast módban),
+-- ha a Config.SystemNotifications.Findly.broadcast = false, csak a megadott játékosnak jelenik meg.
+exports('ShowFindlyAdPosted', function(posterSource)
+    showFindlyAdBroadcast(tonumber(posterSource))
 end)
 
 
